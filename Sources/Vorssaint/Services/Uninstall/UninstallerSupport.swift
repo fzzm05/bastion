@@ -904,6 +904,7 @@ enum UninstallerSupport {
         let lowered = id.lowercased()
         return lowered == "com.vorssaint" || lowered.hasPrefix("com.vorssaint.")
             || lowered.hasPrefix("vorss.")
+            || lowered == "local.bastion" || lowered.hasPrefix("local.bastion.")
     }
 
     private static func stripKnownSuffix(_ rawName: String) -> String {

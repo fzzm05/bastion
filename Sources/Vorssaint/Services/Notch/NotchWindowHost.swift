@@ -47,6 +47,13 @@ final class NotchWindowHost: NSObject, CAAnimationDelegate {
     /// How long past the last file drop it accepted the island still counts
     /// as holding it, in system uptime.
     private var fileDropHeldUntil: TimeInterval = -.infinity
+    /// A file from another app is being dragged while the island takes
+    /// drops. Pushed against the top edge on its way, it opens Mission Control
+    /// before it ever reaches the island; the island stays for it until the
+    /// drag ends rather than fading out from under it.
+    var holdsExternalFileDrag = false {
+        didSet { if oldValue, !holdsExternalFileDrag { fileDropDidEnd() } }
+    }
     private var restoringFromMissionControl = false
     var missionControlDidRestore: (() -> Void)?
     private let overlaySpace = NotchOverlaySpace()
@@ -715,10 +722,10 @@ final class NotchWindowHost: NSObject, CAAnimationDelegate {
     /// Pushing a dragged file against the top of the screen is macOS's own way
     /// into Mission Control, and the island's drop target sits right there:
     /// concealed, it took the Shelf from under the file. While a file it
-    /// accepted is over it the island stays; dropped or gone, the overview
-    /// takes it.
+    /// accepted is over it, or one from another app is still on its way, the
+    /// island stays; dropped or gone, the overview takes it.
     private var holdsFileDrop: Bool {
-        canvas.holdsFileDrop || ProcessInfo.processInfo.systemUptime < fileDropHeldUntil
+        canvas.holdsFileDrop || holdsExternalFileDrag || ProcessInfo.processInfo.systemUptime < fileDropHeldUntil
     }
 
     /// The hold outlasts the drop by a moment: the overview arriving, or a

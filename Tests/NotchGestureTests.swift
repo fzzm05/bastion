@@ -210,6 +210,11 @@ enum NotchGestureTests {
                && NotchGestureSupport.movement(-3, precise: true, inverted: false) == 3
                && NotchGestureSupport.movement(-1, precise: false, inverted: false) == 24,
                "gesture direction is consistent across natural scrolling and wheel devices")
+        // Fingers moving left report -3 with natural scrolling on and +3 with it off.
+        suite.expect(NotchGestureSupport.horizontalMovement(-3, precise: true, naturalScrolling: true) < 0
+               && NotchGestureSupport.horizontalMovement(3, precise: true, naturalScrolling: false) > 0
+               && NotchGestureSupport.horizontalMovement(-1, precise: false, naturalScrolling: false) == -24,
+               "a left swipe brings the next page with natural scrolling on and the previous page with it off")
 
         let domain = "com.vorssaint.tests.notch-gestures"
         let defaults = UserDefaults(suiteName: domain)!

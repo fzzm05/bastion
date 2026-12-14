@@ -49,6 +49,14 @@ struct NotchGestureSupport {
         return delta * (inverted ? 1 : -1) * (precise ? 1 : 24)
     }
 
+    /// Sideways page swipes follow the Mac's scroll direction. With natural
+    /// scrolling on, fingers moving left bring in the next page, as Spaces
+    /// do; with it off, the same swipe goes back, as scrolled content would.
+    static func horizontalMovement(_ delta: Double, precise: Bool, naturalScrolling: Bool) -> Double {
+        let finger = movement(delta, precise: precise, inverted: naturalScrolling)
+        return naturalScrolling ? finger : -finger
+    }
+
     static func allowsVertical(expanded: Bool, inHeader: Bool, musicSurface: Bool,
                                control: Bool, scroll: Bool) -> Bool {
         !control && (!expanded || inHeader || (musicSurface && !scroll))

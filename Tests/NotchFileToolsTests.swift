@@ -24,7 +24,8 @@ enum NotchFileToolsTests {
         defaults.set(true, forKey: AppFeature.notchDownloads.availabilityKey)
         suite.expect(NotchSupport.routes(.download, in: defaults), "enabled downloads can present in the notch")
         defaults.set("downloads", forKey: DefaultsKey.notchHiddenModules)
-        suite.expect(!NotchSupport.routes(.download, in: defaults), "hidden downloads stop automatic presentation")
+        suite.expect(NotchSupport.routes(.download, in: defaults),
+               "downloads keep their progress and finished notice without a page in the island")
         defaults.set("", forKey: DefaultsKey.notchHiddenModules)
         defaults.set(false, forKey: AppFeature.notchDownloads.availabilityKey)
         suite.expect(!NotchSupport.routes(.download, in: defaults), "uninstalled downloads cannot present")

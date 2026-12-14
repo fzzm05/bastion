@@ -1324,6 +1324,7 @@ enum ScreenshotSupport {
     /// Spotlight and the Cleaner's forgotten screenshots treat both alike.
     /// Best effort: an unmarked file is only never offered for cleaning.
     static func markAsScreenCapture(_ url: URL) {
+        SystemScreenshotWatcher.noteOwnCapture(url)
         guard let data = try? PropertyListSerialization.data(fromPropertyList: true,
                                                              format: .binary,
                                                              options: 0) else { return }

@@ -3,12 +3,12 @@
 # Copyright (C) 2026 Vorssaint
 
 # Packages the built app into a styled, distributable DMG
-# (dist/Vorssaint-<version>.dmg): a window with the app icon, an arrow and
+# (dist/Bastion-<version>.dmg): a window with the app icon, an arrow and
 # the Applications folder for drag-and-drop install. Run ./build.sh first.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP_NAME="Vorssaint"
+APP_NAME="Bastion"
 APP="build/stage/$APP_NAME.app"
 VOLUME="$APP_NAME"
 STAGING=""
@@ -34,7 +34,7 @@ xattr -cr "$APP"
 codesign --verify --deep --strict "$APP"
 
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")"
-OUT="dist/Vorssaint-$VERSION.dmg"
+OUT="dist/Bastion-$VERSION.dmg"
 
 echo "▸ Rendering installer background…"
 swift Tools/MakeDMGBackground.swift build/dmg-background.png
@@ -133,5 +133,13 @@ echo "▸ Compressing…"
 mkdir -p dist
 rm -f "$OUT"
 hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -o "$OUT" -quiet
+
+# Bastion's updater installs only a DMG signed with Bastion's own certificate.
+echo "▸ Signing DMG…"
+security unlock-keychain -p vorssaint-signing \
+    "$HOME/Library/Keychains/vorssaint-signing.keychain-db" 2>/dev/null || true
+codesign --force --sign "Vorssaint Utils Signing" "$OUT"
+codesign --verify --strict \
+    -R='certificate root = H"593b429acbe8e19d82fc70910df2e69561a29fe3"' "$OUT"
 
 echo "✓ DMG ready: $OUT"

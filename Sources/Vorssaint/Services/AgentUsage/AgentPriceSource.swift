@@ -41,6 +41,9 @@ enum AgentPriceSource {
     /// The published list, checked before it is handed over; nil on any
     /// failure, which leaves the current list in place.
     static func download(completion: @escaping ((data: Data, list: AgentPriceList)?) -> Void) {
+        // Hardened fork: use only the list built into the app; never fetch the
+        // upstream copy. Refresh it by rebuilding from reviewed source.
+        if AppInfo.upstreamFetchesDisabled { completion(nil); return }
         AgentDownload.start(remote, limit: AgentPriceList.maximumSize) { data in
             guard let data, let list = AgentPriceList.decode(data) else { completion(nil); return }
             completion((data, list))
@@ -65,7 +68,7 @@ private final class AgentDownload: NSObject, URLSessionDataDelegate {
 
     static func start(_ url: URL, limit: Int, completion: @escaping (Data?) -> Void) {
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
-        request.setValue("Vorssaint/\(AppInfo.version)", forHTTPHeaderField: "User-Agent")
+        request.setValue("Bastion/\(AppInfo.version)", forHTTPHeaderField: "User-Agent")
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 15
         configuration.timeoutIntervalForResource = 30

@@ -429,7 +429,7 @@ extension AppFeature {
         case .notchAccessories: return FeatureSettingsDestination(notch: .activity)
         case .notchLyrics, .notchQueue, .notchLiveEqualizer:
             return FeatureSettingsDestination(notch: .module(.music))
-        case .notchDownloads: return FeatureSettingsDestination(notch: .module(.downloads))
+        case .notchDownloads: return FeatureSettingsDestination(notch: .activity)
         case .notchAgents: return FeatureSettingsDestination(notch: .module(.agents))
         case .notchWatch: return FeatureSettingsDestination(notch: .module(.watch))
         case .notchMascot: return FeatureSettingsDestination(.notchMascot)

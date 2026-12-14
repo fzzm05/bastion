@@ -1060,8 +1060,8 @@ enum UpdateFeatureTests {
             suite.expect(installerScript.contains(step),
                    "installer script reports the \(step) step")
         }
-        suite.expect(installerScript.contains("spctl --status"),
-               "installer script skips Gatekeeper assessment when the user disabled it")
+        suite.expect(installerScript.contains("certificate root = H\"593b429acbe8e19d82fc70910df2e69561a29fe3\""),
+               "installer accepts only builds signed with Bastion's pinned certificate")
         let dmgVerification = installerScript.range(of: "DMG_VERIFY_REQ")
         let dmgMount = installerScript.range(of: "/usr/bin/hdiutil attach")
         suite.expect(dmgVerification != nil && dmgMount != nil
@@ -1579,7 +1579,7 @@ enum UpdateFeatureTests {
             ignoredTokens: ["vorssaint"],
             apps: [])
         suite.expect(ownPackageRows.isEmpty,
-               "the app update list never offers to replace Vorssaint through its own package")
+               "the app update list never offers to replace Bastion through its own package")
 
         let storeApps = [
             AppUpdatesSupport.InstalledApp(name: "Blocker", bundleID: "net.example.blocker",

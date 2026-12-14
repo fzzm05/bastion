@@ -17,6 +17,7 @@ struct GeneralSettings: View {
     @State private var loginPending = false
     @State private var loginRefreshID = UUID()
     @AppStorage(DefaultsKey.hotkeyEnabled) private var hotkeyEnabled = true
+    @AppStorage(DefaultsKey.notchHidesMenuBarIcon) private var hidesMenuBarIcon = false
 
     private var text: GeneralSettingsStrings { FeatureStrings.generalSettings(l10n.language) }
     private var appearanceStrings: AppearanceStrings { FeatureStrings.appearance(l10n.language) }
@@ -84,6 +85,18 @@ struct GeneralSettings: View {
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
+            }
+            // The icon gives way to Dynamic Island, so the switch shows only
+            // where the island is available.
+            if AppFeature.notch.isAvailable {
+                let editor = FeatureStrings.notchEditor(l10n.language)
+                Divider()
+                SettingsRow(symbol: "menubar.rectangle", title: editor.hideMenuBarIcon,
+                            caption: editor.hideMenuBarIconHint) {
+                    Toggle(editor.hideMenuBarIcon, isOn: $hidesMenuBarIcon)
+                        .labelsHidden()
+                        .toggleStyle(.switch)
+                }
             }
         }
     }

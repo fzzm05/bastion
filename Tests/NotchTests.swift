@@ -2619,7 +2619,7 @@ enum NotchTests {
         suite.expect(!NotchSupport.modules(in: defaults).contains(.mixer)
                && !NotchSupport.controls(in: defaults).contains(.volume), "mixer availability gates its module and volume control")
         defaults.set(true, forKey: AppFeature.mixer.availabilityKey)
-        suite.expect(NotchControlItem.allCases.filter { $0.setupRequirement == .none } == [.panel],
+        suite.expect(NotchControlItem.allCases.filter { $0.setupRequirement == .none } == [.panel, .quit],
                      "every unavailable island control with a setup path has a navigation target")
         suite.expect(NotchControlItem.allCases.filter(\.isLevel) == [.volume, .brightness, .keyboardLight]
                      && !NotchQuickAction.optionalActions.contains(.control(.keyboardLight)),
@@ -2671,7 +2671,7 @@ enum NotchTests {
                "shortcut ordering tolerates duplicate and obsolete identifiers")
         suite.expect(!controls.contains(.volume) && !controls.contains(.screenshot), "individual controls can be hidden")
         defaults.set("", forKey: DefaultsKey.notchHiddenControls)
-        suite.expect(NotchSupport.controls(in: defaults).last == .scratchpad
+        suite.expect(Array(NotchSupport.controls(in: defaults).suffix(2)) == [.scratchpad, .quit]
                && NotchQuickAction(id: NotchQuickAction.control(.scratchpad).id) == .control(.scratchpad)
                && NotchQuickAction.optionalActions.contains(.control(.scratchpad)),
                "the scratchpad shortcut can be shown among the controls and placed as a floating button")
@@ -2878,8 +2878,8 @@ enum NotchTests {
         suite.expect(!NotchSupport.routes(.clipboard, in: defaults), "hidden module cannot leak an activity")
         defaults.set("system,music,music,unknown", forKey: DefaultsKey.notchModuleOrder)
         defaults.set(true, forKey: DefaultsKey.notchAgentsEnabled)
-        suite.expect(NotchSupport.modules(in: defaults) == [.system, .music, .controls, .mixer, .captures, .files, .tools, .calendar, .notifications, .timer, .camera, .downloads, .scratchpad, .agents, .watch],
-               "module order ignores unknown ids and duplicates, preserving newly added modules")
+        suite.expect(NotchSupport.modules(in: defaults) == [.system, .music, .controls, .mixer, .captures, .files, .tools, .calendar, .notifications, .timer, .camera, .scratchpad, .agents, .watch],
+               "module order ignores unknown ids and duplicates, preserving newly added modules; downloads have no page")
         suite.expect(NotchSupport.routesShelf(in: defaults) && NotchSupport.revealsShelfDrag(in: defaults),
                "the enabled notch replaces the file destination and reveals active drags")
         defaults.set(false, forKey: DefaultsKey.notchDragReveal)
@@ -4463,12 +4463,13 @@ enum NotchTests {
         for height in [NotchLayout.compactContentHeight, NotchLayout.spaciousContentHeight, 154] as [CGFloat] {
             let row = NotchLayout.calendarMonthRowHeight(height: height)
             let grid = NotchLayout.calendarMonthWeekdayHeight + row * 6
-            suite.expect(row >= 16 && row <= 30 && row == row.rounded() && grid <= height,
-                   "the strip's month grid keeps six readable rows inside every preset and the lowest custom height")
+            suite.expect(row >= 16 && row == row.rounded() && grid <= height && height - grid < 6,
+                   "the strip's month grid fills every preset and the lowest custom height with six readable rows")
         }
         suite.expect(NotchLayout.calendarMonthMinimumHeight == NotchLayout.calendarMonthWeekdayHeight + 6 * 16
                && NotchLayout.calendarMonthRowHeight(height: NotchLayout.calendarMonthMinimumHeight) == 16
-               && NotchLayout.calendarMonthRowHeight(height: NotchLayout.compactContentHeight) == 27,
+               && NotchLayout.calendarMonthRowHeight(height: NotchLayout.compactContentHeight) == 27
+               && NotchLayout.calendarMonthRowHeight(height: NotchLayout.spaciousContentHeight) == 41,
                "with its title in the island's top row, the month grid gives the freed height to its rows")
         for (firstWeekday, minimumDays) in [(1, 1), (2, 4), (7, 1)] {
             calendar.firstWeekday = firstWeekday

@@ -21,6 +21,9 @@ enum OnboardingStep {
 struct OnboardingView: View {
     var mode: OnboardingMode = .full
     var onFinish: () -> Void
+    /// Closes the window without finishing (the × button, Esc or ⌘W). The
+    /// app keeps the features startup already set up.
+    var onClose: () -> Void = {}
 
     @ObservedObject private var l10n = L10n.shared
     /// Persisted so the flow resumes where it stopped — macOS relaunches the
@@ -30,9 +33,12 @@ struct OnboardingView: View {
     @State private var selectedPreset: FeaturePreset?
     @State private var bulkAddedFeatures: Set<AppFeature> = []
 
-    init(mode: OnboardingMode = .full, onFinish: @escaping () -> Void) {
+    init(mode: OnboardingMode = .full,
+         onClose: @escaping () -> Void = {},
+         onFinish: @escaping () -> Void) {
         self.mode = mode
         self.onFinish = onFinish
+        self.onClose = onClose
         let defaults = UserDefaults.standard
         let selectionWasApplied = defaults.bool(forKey: DefaultsKey.hasOnboarded)
             || defaults.integer(forKey: DefaultsKey.onboardingStep) >= 2
@@ -68,6 +74,7 @@ struct OnboardingView: View {
             navigationBar
         }
         .frame(width: 540, height: 600)
+        .overlay(alignment: .topTrailing) { closeButton }
         .onAppear {
             if !steps.indices.contains(index) { index = 0 }
             // Onboarding narrates the permission trip itself; the floating
@@ -90,6 +97,25 @@ struct OnboardingView: View {
                                                    permissions: setupPermissions)
         case .done: DoneStep()
         }
+    }
+
+    private var closeButton: some View {
+        Button {
+            index = 0
+            onClose()
+        } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 24, height: 24)
+                .background(Circle().fill(Color.primary.opacity(0.08)))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityLabel(Text("Close"))
+        .help("Close")
+        .padding(12)
     }
 
     private var navigationBar: some View {

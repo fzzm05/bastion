@@ -27,7 +27,7 @@ enum UpdateShowcaseInfo {
     static var cacheDirectory: URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
-        let bundleID = Bundle.main.bundleIdentifier ?? "com.vorssaint.utils"
+        let bundleID = Bundle.main.bundleIdentifier ?? "local.bastion.utils"
         return base
             .appendingPathComponent(bundleID, isDirectory: true)
             .appendingPathComponent("UpdateShowcase", isDirectory: true)
@@ -79,6 +79,9 @@ final class UpdateShowcaseMediaLoader: ObservableObject {
             state = .ready(local)
             return
         }
+
+        // Hardened fork: the showcase video is hosted upstream; never fetch it.
+        if AppInfo.upstreamFetchesDisabled { state = .failed; return }
 
         let cached = UpdateShowcaseInfo.cachedMediaURL
         if UpdateShowcaseInfo.mediaIsTrusted(at: cached) {

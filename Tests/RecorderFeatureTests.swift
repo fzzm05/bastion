@@ -105,9 +105,8 @@ enum RecorderFeatureTests {
 
         suite.expect(RecordingShareDuration.allCases.map(\.rawValue) == [3_600, 21_600],
                "recording links allow only one or six hours")
-        let recordingShareEndpoint = RecordingSharingSupport.endpoint(
-            bundleIdentifier: RecordingSharingSupport.developerBundleIdentifier,
-            developerOverride: "https://test.example/")
+        let recordingShareEndpoint = ScreenshotSharingSupport.endpoint(
+            privateBackend: "https://test.example/")!
         suite.expect(RecordingSharingSupport.uploadURL(endpoint: recordingShareEndpoint,
                                                  duration: .sixHours)?.absoluteString
                 == "https://test.example/v1/recordings?expiresIn=21600",

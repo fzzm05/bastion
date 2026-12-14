@@ -5,10 +5,11 @@ import Foundation
 
 /// Static identity of the app, shared by UI, notifications and tooling.
 enum AppInfo {
-    static let name = "Vorssaint"
-    static let copyright = "© 2026 Vorssaint"
+    static let name = "Bastion"
+    /// GPL attribution: Bastion is a fork, so the original copyright stays.
+    static let copyright = "Based on Vorssaint · © 2026 Vorssaint · GPL-3.0"
     static let websiteURL = URL(string: "https://vorssaint.com")!
-    static let repositoryURL = URL(string: "https://github.com/vorssaint/vorssaint-utils")!
+    static let repositoryURL = URL(string: "https://github.com/fzzm05/bastion")!
     static let coffeeURL = URL(string: "https://buymeacoffee.com/vorssaint")!
     static let discordURL = URL(string: "https://discord.gg/M6BwWH4BJp")!
     static let socialURL = URL(string: "https://x.com/vorssaint")!
@@ -24,6 +25,15 @@ enum AppInfo {
     static var isDeveloperBuild: Bool {
         (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev")
     }
+
+    /// Bastion updates itself only from its own repository's releases, and the
+    /// installer accepts only builds signed with Bastion's pinned certificate.
+    static let selfUpdateDisabled = false
+    /// Fetches from upstream Vorssaint's servers (showcase video, agent price
+    /// list) stay off in this fork.
+    static let upstreamFetchesDisabled = true
+    /// Where Bastion's releases are published; the updater reads them here.
+    static let updateRepository = "fzzm05/bastion"
 
     /// True when the current version is a pre-release (e.g. 3.3.4-beta.1 or 3.3.4-rc.1).
     static var isBeta: Bool {

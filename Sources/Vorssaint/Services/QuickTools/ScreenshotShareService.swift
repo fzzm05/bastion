@@ -47,11 +47,8 @@ final class ScreenshotShareService: ObservableObject {
         refresh()
     }
 
-    var endpoint: URL {
-        ScreenshotSharingSupport.endpoint(
-            bundleIdentifier: Bundle.main.bundleIdentifier,
-            developerOverride: UserDefaults.standard.string(
-                forKey: DefaultsKey.screenshotSharingDeveloperEndpoint))
+    var endpoint: URL? {
+        ScreenshotSharingSupport.configuredEndpoint()
     }
 
     func refresh(now: Date = Date()) {
@@ -83,7 +80,7 @@ final class ScreenshotShareService: ObservableObject {
               pngData.count <= ScreenshotSharingSupport.maximumUploadBytes,
               pngData.starts(with: [137, 80, 78, 71, 13, 10, 26, 10])
         else { throw ScreenshotShareError.invalidImage }
-        let serviceEndpoint = endpoint
+        guard let serviceEndpoint = endpoint else { throw ScreenshotShareError.invalidEndpoint }
         guard let url = ScreenshotSharingSupport.uploadURL(endpoint: serviceEndpoint,
                                                            duration: duration)
         else { throw ScreenshotShareError.invalidEndpoint }

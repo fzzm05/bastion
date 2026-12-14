@@ -47,11 +47,8 @@ final class RecordingShareService: ObservableObject {
         refresh()
     }
 
-    var endpoint: URL {
-        RecordingSharingSupport.endpoint(
-            bundleIdentifier: Bundle.main.bundleIdentifier,
-            developerOverride: UserDefaults.standard.string(
-                forKey: DefaultsKey.screenshotSharingDeveloperEndpoint))
+    var endpoint: URL? {
+        RecordingSharingSupport.configuredEndpoint()
     }
 
     func refresh(now: Date = Date()) {
@@ -89,7 +86,7 @@ final class RecordingShareService: ObservableObject {
               bytes <= RecordingSharingSupport.maximumUploadBytes
         else { throw RecordingShareError.invalidArtifact }
 
-        let serviceEndpoint = endpoint
+        guard let serviceEndpoint = endpoint else { throw RecordingShareError.invalidEndpoint }
         guard let url = RecordingSharingSupport.uploadURL(endpoint: serviceEndpoint,
                                                           duration: duration)
         else { throw RecordingShareError.invalidEndpoint }

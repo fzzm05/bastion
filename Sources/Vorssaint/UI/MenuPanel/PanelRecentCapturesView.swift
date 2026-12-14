@@ -112,11 +112,13 @@ struct RecentCapturesView: View {
                 .panelCard()
         } else if let notchSize {
             let rows = NotchLayout.railRows(count: visibleEntries.count,
-                                            perRow: NotchLayout.railCapacity(width: notchSize.width, itemWidth: 236, spacing: 8),
-                                            rowHeight: 88, spacing: 8, height: notchSize.height)
+                                            perRow: NotchLayout.railCapacity(width: notchSize.width,
+                                                                             itemWidth: Self.notchCardWidth, spacing: 6),
+                                            rowHeight: 132, spacing: 8, height: notchSize.height)
             let cardHeight = (notchSize.height - CGFloat(rows - 1) * 8) / CGFloat(rows)
-            NotchRail(items: visibleEntries, rows: rows, itemWidth: 236, width: notchSize.width) { entry in
-                row(entry).frame(height: cardHeight)
+            NotchRail(items: visibleEntries, rows: rows, itemWidth: Self.notchCardWidth, width: notchSize.width,
+                      leastSpacing: 6) { entry in
+                notchCard(entry).frame(height: cardHeight)
             }
         } else {
             ScrollView {
@@ -127,6 +129,59 @@ struct RecentCapturesView: View {
                 }
             }
             .frame(maxHeight: 300)
+        }
+    }
+
+    /// Narrow enough that two cards share a typical island instead of one
+    /// being cut off at the edge.
+    private static let notchCardWidth: CGFloat = 200
+
+    /// In the island the card fills its whole cell: the preview takes the
+    /// height the island gives, with the details and actions in one row below.
+    private func notchCard(_ entry: RecentCaptureEntry) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            preview(entry, fill: true)
+            HStack(alignment: .center, spacing: 6) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(entry.kind == .recording ? (entry.recordingURL?.lastPathComponent ?? text.recording)
+                                                  : text.screenshot)
+                        .font(.system(size: 11, weight: .semibold))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text(entry.createdAt, style: .relative)
+                        .font(.system(size: 9.5))
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(-1)
+                actions(entry)
+            }
+        }
+        .padding(9)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .panelCard(padded: false)
+    }
+
+    private func actions(_ entry: RecentCaptureEntry) -> some View {
+        HStack(spacing: 6) {
+            Button(entry.kind == .screenshot ? text.restore : text.open) {
+                history.open(entry)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.mini)
+            .fixedSize()
+            Button {
+                history.remove(entry)
+            } label: {
+                Image(systemName: "trash")
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.mini)
+            .fixedSize()
+            .help(text.remove)
+            .accessibilityLabel(text.remove)
         }
     }
 
@@ -146,23 +201,7 @@ struct RecentCapturesView: View {
                 Text(entry.createdAt, style: .relative)
                     .font(.system(size: 9.5))
                     .foregroundStyle(.tertiary)
-                HStack(spacing: 6) {
-                    Button(entry.kind == .screenshot ? text.restore : text.open) {
-                        history.open(entry)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.mini)
-                    Button {
-                        history.remove(entry)
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 10, weight: .semibold))
-                    }
-                    .buttonStyle(.bordered)
-                    .controlSize(.mini)
-                    .help(text.remove)
-                    .accessibilityLabel(text.remove)
-                }
+                actions(entry)
             }
             Spacer(minLength: 0)
         }
@@ -170,7 +209,7 @@ struct RecentCapturesView: View {
     }
 
     @ViewBuilder
-    private func preview(_ entry: RecentCaptureEntry) -> some View {
+    private func preview(_ entry: RecentCaptureEntry, fill: Bool = false) -> some View {
         ZStack {
             RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(Color.black.opacity(0.13))
@@ -186,7 +225,8 @@ struct RecentCapturesView: View {
                     .foregroundStyle(.tertiary)
             }
         }
-        .frame(width: 104, height: 68)
+        .frame(width: fill ? nil : 104, height: fill ? nil : 68)
+        .frame(maxWidth: fill ? .infinity : nil, maxHeight: fill ? .infinity : nil)
         .overlay(
             RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .strokeBorder(Color.primary.opacity(0.1), lineWidth: 1)

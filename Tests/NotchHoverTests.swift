@@ -191,6 +191,7 @@ enum NotchHoverTests {
         func mascotNoticeBridgeBackStart(from ending: NotchNotice?) -> CGFloat? { nil }
         func bridgeMascotHome(from: CGFloat) {}
         func syncMenuSpaceMonitoring() { menuSpaceSyncs += 1 }
+        func syncFullscreenEdgeGuard() {}
         func provideHapticFeedback() { feedbacks += 1 }
         func updateBounds() {
             var presented = geometry

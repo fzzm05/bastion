@@ -58,6 +58,7 @@ enum NotchCompactTests {
         func openSettings() {}
         func showUpdate() {}
         func collapse() {}
+        func pause(for duration: TimeInterval?) {}
     }
     /// Island context menus observe the update offer; reuse the update suite's stub.
     typealias UpdateService = NotchUpdateTests.UpdateService

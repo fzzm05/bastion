@@ -2346,18 +2346,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             window.makeKeyAndOrderFront(nil)
             return
         }
-        let host = NSHostingController(rootView: OnboardingView(mode: mode) { [weak self] in
+        let host = NSHostingController(rootView: OnboardingView(mode: mode, onClose: { [weak self] in
+            // Closing early counts as done: windowWillClose marks it complete,
+            // so the flow never traps the person or reopens on its own.
+            self?.onboardingWindow?.close()
+        }) { [weak self] in
             self?.markOnboardingComplete()
             self?.onboardingWindow?.close()
         })
         host.sizingOptions = .preferredContentSize
         let window = NSWindow(contentViewController: host)
-        let isFirstRun = !UserDefaults.standard.bool(forKey: DefaultsKey.hasOnboarded)
         window.title = mode.title(L10n.shared.s)
-        window.styleMask = isFirstRun
-            ? [.titled, .fullSizeContentView]
-            : [.titled, .closable, .fullSizeContentView]
-        window.standardWindowButton(.closeButton)?.isHidden = isFirstRun
+        // Always closable (⌘W). The view draws its own × in the corner, so the
+        // traffic-light buttons stay hidden to avoid two close controls.
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.standardWindowButton(.closeButton)?.isHidden = true
+        window.standardWindowButton(.miniaturizeButton)?.isHidden = true
+        window.standardWindowButton(.zoomButton)?.isHidden = true
         window.titlebarAppearsTransparent = true
         window.titleVisibility = .hidden
         window.isReleasedWhenClosed = false
@@ -2914,7 +2919,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         if window === onboardingWindow {
             onboardingWindow = nil
-            // First run has no close action; it reaches here after completion.
+            // Reached after finishing, or after the × / Esc / ⌘W close.
             // A system relaunch while granting access must not mark the flow
             // complete, so it resumes at the same step.
             guard !isTerminating else { return }

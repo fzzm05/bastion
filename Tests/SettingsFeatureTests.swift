@@ -368,18 +368,18 @@ enum SettingsFeatureTests {
             renamePattern: MediaImageRenamePattern("{name}-{index}"))
         // MARK: Settings backup
 
-        suite.expect(SettingsBackupSupport.command(in: ["Vorssaint", "--export-settings", "out.plist"])
+        suite.expect(SettingsBackupSupport.command(in: ["Bastion", "--export-settings", "out.plist"])
                 == .export(path: "out.plist")
-                && SettingsBackupSupport.command(in: ["Vorssaint", "--import-settings", "./-in.plist"])
+                && SettingsBackupSupport.command(in: ["Bastion", "--import-settings", "./-in.plist"])
                 == .import(path: "./-in.plist"),
                "the backup flags take the file that follows them")
-        suite.expect(SettingsBackupSupport.command(in: ["Vorssaint", "--import-settings"])
+        suite.expect(SettingsBackupSupport.command(in: ["Bastion", "--import-settings"])
                 == .missingFile(flag: "--import-settings")
-                && SettingsBackupSupport.command(in: ["Vorssaint", "--export-settings", "--selftest"])
+                && SettingsBackupSupport.command(in: ["Bastion", "--export-settings", "--selftest"])
                 == .missingFile(flag: "--export-settings"),
                "a backup flag without a file is reported rather than treated as one")
-        suite.expect(SettingsBackupSupport.command(in: ["Vorssaint"]) == nil
-                && SettingsBackupSupport.command(in: ["Vorssaint", "--selftest"]) == nil,
+        suite.expect(SettingsBackupSupport.command(in: ["Bastion"]) == nil
+                && SettingsBackupSupport.command(in: ["Bastion", "--selftest"]) == nil,
                "a normal launch is not a backup command")
 
         for flags in [
@@ -387,16 +387,16 @@ enum SettingsFeatureTests {
             ["--export-settings", "--import-settings", "backup.plist"],
             ["--export-settings", "one.plist", "--export-settings", "two.plist"],
         ] {
-            suite.expect(SettingsBackupSupport.command(in: ["Vorssaint"] + flags) == .conflictingFlags,
+            suite.expect(SettingsBackupSupport.command(in: ["Bastion"] + flags) == .conflictingFlags,
                          "conflicting or repeated backup flags cannot choose an operation")
         }
         for arguments in [
-            ["Vorssaint", "--export-settings", "--uninstall"],
-            ["Vorssaint", "--export-settings", "--mouse-acceleration-cleanup"],
-            ["Vorssaint", "--export-settings", "--super-key-mapping-cleanup", "capsLock"],
-            ["Vorssaint", "--selftest", "--import-settings"],
-            ["Vorssaint", "--import-settings", "--export-settings", "backup.plist"],
-            ["Vorssaint", "--export-settings", "backup.plist"],
+            ["Bastion", "--export-settings", "--uninstall"],
+            ["Bastion", "--export-settings", "--mouse-acceleration-cleanup"],
+            ["Bastion", "--export-settings", "--super-key-mapping-cleanup", "capsLock"],
+            ["Bastion", "--selftest", "--import-settings"],
+            ["Bastion", "--import-settings", "--export-settings", "backup.plist"],
+            ["Bastion", "--export-settings", "backup.plist"],
         ] {
             CommandDispatchHost.CommandLine.arguments = arguments
             CommandDispatchHost.SettingsBackup.commands = []
@@ -405,7 +405,7 @@ enum SettingsFeatureTests {
                          == [SettingsBackupSupport.command(in: arguments)!],
                          "the production entry point dispatches backup mode before other modes")
         }
-        CommandDispatchHost.CommandLine.arguments = ["Vorssaint", "--super-key-mapping-cleanup", "capsLock"]
+        CommandDispatchHost.CommandLine.arguments = ["Bastion", "--super-key-mapping-cleanup", "capsLock"]
         CommandDispatchHost.SettingsBackup.commands = []
         CommandDispatchHost.run()
         suite.expect(CommandDispatchHost.SettingsBackup.commands.isEmpty,
@@ -811,7 +811,7 @@ enum SettingsFeatureTests {
                 && !backupKeys.contains(DefaultsKey.statusItemPlacementGeneration)
                 && !backupKeys.contains(DefaultsKey.displaysSwitchedOff)
                 && !backupKeys.contains(DefaultsKey.displaysSwitchedOffFingerprints)
-                && !backupKeys.contains(DefaultsKey.screenshotSharingDeveloperEndpoint),
+                && !backupKeys.contains(DefaultsKey.privateBackendEndpoint),
                "backup never carries private content, live state or machine markers")
         suite.expect(Defaults.registeredDefaults[DefaultsKey.displaysSwitchedOff] == nil,
                "a display switched off is a repair note for this machine, not a setting")

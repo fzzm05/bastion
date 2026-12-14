@@ -106,6 +106,9 @@ final class ScreenshotService: ObservableObject {
             Task { @MainActor [weak self] in self?.uploadLastCapture() }
         }
         clipboardHotkey.onPress = { [weak self] in self?.openClipboardImage() }
+        SystemScreenshotWatcher.shared.onScreenshot = { [weak self] url in
+            self?.presentSystemScreenshot(at: url)
+        }
     }
 
     func syncWithPreferences() {
@@ -118,10 +121,14 @@ final class ScreenshotService: ObservableObject {
             lastCaptureHotkey.unregister()
             clipboardHotkey.unregister()
             uploadHotkey.unregister()
+            SystemScreenshotWatcher.shared.stop()
+            SystemScreenshotThumbnail.restore()
             ScreenshotLastCaptureStore.clear()
             teardownSurfaces()
             return
         }
+        SystemScreenshotWatcher.shared.start()
+        SystemScreenshotThumbnail.sync()
         let defaults = UserDefaults.standard
         let fullScreenEnabled = defaults.bool(
             forKey: DefaultsKey.screenshotFullScreenShortcutEnabled)
@@ -416,6 +423,53 @@ final class ScreenshotService: ObservableObject {
                        completedActions: result.performed,
                        dismissInterval: dismissInterval,
                        latestCapture: latestCaptureToken)
+    }
+
+    /// A screenshot macOS saved itself (⌘⇧3, ⌘⇧4, ⌘⇧5) shows in the island
+    /// and joins the history as this app's captures do. It is already a file,
+    /// so it arrives saved, and Discard moves that file to the Trash.
+    /// Without the island, macOS's own thumbnail is preview enough.
+    private func presentSystemScreenshot(at url: URL) {
+        shelveSystemScreenshot(at: url)
+        guard AppFeature.screenshot.isAvailable, NotchSupport.routes(.capture),
+              NotchService.shared.acceptsSystemFeedback else { return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let decoded = autoreleasepool { ScreenshotImageImport(url: url)?.decode() }
+            DispatchQueue.main.async {
+                guard let self, let decoded, AppFeature.screenshot.isAvailable,
+                      NotchSupport.routes(.capture),
+                      NotchService.shared.acceptsSystemFeedback else { return }
+                let capture = ScreenshotSelectionController.Capture(
+                    image: decoded.image, scale: decoded.scale, anchorRect: .zero)
+                NotchService.shared.reactMascot(.flash, patience: 1)
+                RecentCaptureService.shared.recordScreenshot(capture)
+                self.preview?.close()
+                let defaults = UserDefaults.standard
+                let duration = (defaults.object(forKey: DefaultsKey.screenshotPreviewDuration) as? NSNumber)?
+                    .intValue ?? ScreenshotSupport.defaultConfirmationPreviewDuration
+                self.presentPreview(capture,
+                                    defaultAction: .none,
+                                    initialSaved: SaveOutcome(url: url, consumedNumber: nil),
+                                    completedActions: [.save],
+                                    dismissInterval: ScreenshotSupport.confirmationPreviewDismissInterval(duration),
+                                    latestCapture: nil)
+            }
+        }
+    }
+
+    /// A macOS screenshot joins the shelf like this app's own captures do,
+    /// as a copy, so moving or deleting the original leaves the shelf intact.
+    private func shelveSystemScreenshot(at url: URL) {
+        guard AppFeature.screenshot.isAvailable, ScreenshotSupport.addsCapturesToShelf() else { return }
+        let name = url.lastPathComponent
+        Task { @MainActor in
+            let data = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: url) }.value
+            guard AppFeature.screenshot.isAvailable, ScreenshotSupport.addsCapturesToShelf() else { return }
+            guard let data, ShelfService.shared.shelveGeneratedFile(data, named: name) != nil else {
+                NSSound.beep()
+                return
+            }
+        }
     }
 
     /// Thrown away, the latest capture is no longer one the upload shortcut

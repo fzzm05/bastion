@@ -262,6 +262,8 @@ struct NotchBand: Equatable {
 enum NotchLayout {
     static let shoulder: CGFloat = 14
     static let horizontalInset: CGFloat = 28
+    /// Each wing of the strip that hints a file can be dropped on the island.
+    static let dragHintWing: CGFloat = 34
     static let headerHeight: CGFloat = 36
     static let navigationHeight: CGFloat = 36
     static let spacing: CGFloat = 12
@@ -367,12 +369,19 @@ enum NotchLayout {
     /// Start sits in the island's top row with the modes.
     static let timerStartHeight: CGFloat = 28
     /// The month grid a short island opens over its week strip: the weekday
-    /// line and six rows sharing what is left. Its title and arrows are in
-    /// the island's top row.
+    /// line and six rows sharing all that is left, so no empty band sits
+    /// under the last week. Its title and arrows are in the island's top row.
     static let calendarMonthWeekdayHeight: CGFloat = 14
     static var calendarMonthMinimumHeight: CGFloat { calendarMonthWeekdayHeight + 6 * 16 }
     static func calendarMonthRowHeight(height: CGFloat) -> CGFloat {
-        min(30, max(16, ((height - calendarMonthWeekdayHeight) / 6).rounded(.down)))
+        max(16, ((height - calendarMonthWeekdayHeight) / 6).rounded(.down))
+    }
+    /// The month beside the agenda: its weekday line and six rows, 4 points
+    /// apart, stretched to the island's height, never shorter than 30.
+    static let calendarSideMonthWeekdayHeight: CGFloat = 18
+    static let calendarSideMonthSpacing: CGFloat = 4
+    static func calendarSideMonthRowHeight(height: CGFloat) -> CGFloat {
+        max(30, ((height - calendarSideMonthWeekdayHeight - 6 * calendarSideMonthSpacing) / 6).rounded(.down))
     }
 
     /// The mixer's faders at their shortest, the whole page below the top
@@ -1304,8 +1313,8 @@ enum NotchControlSetupRequirement: Equatable {
 }
 
 enum NotchControlItem: String, CaseIterable, Identifiable {
-    case volume, brightness, keyboardLight, music, mixer, keepAwake, timer, calendar, microphone, screenshot, recording, speedTest, panel, commandBar, scratchpad
-    static let defaultHidden = "keyboardLight,microphone,screenshot,recording,speedTest,panel,commandBar,scratchpad"
+    case volume, brightness, keyboardLight, music, mixer, keepAwake, timer, calendar, microphone, screenshot, recording, speedTest, panel, commandBar, scratchpad, quit
+    static let defaultHidden = "keyboardLight,microphone,screenshot,recording,speedTest,panel,commandBar,scratchpad,quit"
     var id: String { rawValue }
 
     /// A level draws as a slider in the card row; everything else is a tile.
@@ -1332,6 +1341,7 @@ enum NotchControlItem: String, CaseIterable, Identifiable {
         case .mixer: return NotchModule.mixer.symbol
         case .commandBar: return "command"
         case .scratchpad: return "note.text"
+        case .quit: return "power"
         case .music: return NotchModule.music.symbol
         case .timer: return NotchModule.timer.symbol
         case .calendar: return NotchModule.calendar.symbol
@@ -1348,7 +1358,7 @@ enum NotchControlItem: String, CaseIterable, Identifiable {
         case .recording: return .feature(.screenRecorder)
         case .commandBar: return .feature(.commandBar)
         case .scratchpad: return .feature(.scratchpad)
-        case .panel: return .none
+        case .panel, .quit: return .none
         case .mixer: return .page(.mixer, feature: .mixer)
         case .speedTest: return .page(.system, feature: .monitorNetwork)
         case .music: return .page(.music, feature: nil)
@@ -1370,7 +1380,7 @@ enum NotchControlItem: String, CaseIterable, Identifiable {
         case .speedTest: return AppFeature.monitorNetwork.isAvailable(in: defaults) && NotchSupport.modules(in: defaults).contains(.system)
         case .commandBar: return AppFeature.commandBar.isAvailable(in: defaults)
         case .scratchpad: return AppFeature.scratchpad.isAvailable(in: defaults)
-        case .panel: return true
+        case .panel, .quit: return true
         case .music: return NotchSupport.modules(in: defaults).contains(.music)
         case .timer: return NotchSupport.modules(in: defaults).contains(.timer)
         case .calendar: return NotchSupport.modules(in: defaults).contains(.calendar)
@@ -1880,6 +1890,9 @@ enum NotchSupport {
         var seen = Set<NotchModule>()
         return (stored + NotchModule.allCases).filter {
             seen.insert($0).inserted && !hidden.contains($0.rawValue) && $0.isAvailable(in: defaults)
+                // Bastion: downloads show only as live progress and a finished
+                // notice in the island, never as a page of their own.
+                && $0 != .downloads
                 && ($0 != .timer || defaults.bool(forKey: DefaultsKey.notchTimerEnabled))
                 && ($0 != .camera || defaults.bool(forKey: DefaultsKey.notchCameraEnabled))
                 && ($0 != .calendar || defaults.bool(forKey: DefaultsKey.notchCalendarEnabled))
@@ -2064,7 +2077,6 @@ enum NotchSupport {
         case .watch: return NotchWatchSupport.isEnabled(in: defaults)
         case .accessory: return NotchAccessorySupport.isEnabled(in: defaults)
         case .download: return AppFeature.notchDownloads.isAvailable(in: defaults)
-            && modules(in: defaults).contains(.downloads)
         case .agents: return AppFeature.notchAgents.isAvailable(in: defaults)
             && modules(in: defaults).contains(.agents)
         case .systemNotification: return NotchNotificationSupport.isEnabled(in: defaults)
@@ -2891,8 +2903,11 @@ struct NotchSessionState {
     /// Only the lock screen gives way to a screen saver, which it would
     /// otherwise float over; the island keeps its own rules.
     var screenSaverRunning = false
+    /// Put away by the user for a while, such as through a film. Timers keep
+    /// running and the lock screen keeps its own rules; only the island goes.
+    var paused = false
     var canRunTimer: Bool { !locked && !sleeping && onConsole }
-    var canPresent: Bool { canRunTimer && !displaysSleeping }
+    var canPresent: Bool { canRunTimer && !displaysSleeping && !paused }
     /// The lock screen itself is on screen, awake and in front of this user.
     var showsLockScreen: Bool { locked && !sleeping && onConsole && !displaysSleeping && !screenSaverRunning }
     /// Someone is at the Mac to hear it lock or unlock, rather than closing

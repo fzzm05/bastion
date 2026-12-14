@@ -104,29 +104,29 @@ struct NotchView: View {
                 expanded
             }
         } else if service.dragPlaceholder {
-            Group {
-                if service.mascotOn {
-                    // The companion stands by the hint and watches the file come.
-                    HStack(spacing: 8) {
-                        NotchMascotView(look: NotchMascotSupport.look(), size: 20, followsDrag: true)
-                            .frame(width: 20, height: 20)
-                            .accessibilityHidden(true)
-                        Text(text.dropHint)
+            // A quiet cue in the wings: the island opens only once the file
+            // reaches it.
+            HStack(spacing: 0) {
+                Image(systemName: "tray.and.arrow.down")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(maxWidth: .infinity)
+                Color.clear.frame(width: service.geometry.noticeCameraGap)
+                Group {
+                    if service.mascotOn {
+                        // The companion watches the file come.
+                        NotchMascotView(look: NotchMascotSupport.look(), size: 16, followsDrag: true)
+                            .frame(width: 16, height: 16)
+                    } else {
+                        Color.clear
                     }
-                } else {
-                    Label(text.dropHint, systemImage: "tray.and.arrow.down")
                 }
+                .frame(maxWidth: .infinity)
             }
-                .font(.system(size: 13, weight: .medium)).foregroundStyle(.white)
-                .frame(maxWidth: .infinity, minHeight: 52)
-                .overlay {
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(.white.opacity(0.24),
-                                      style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-                        .allowsHitTesting(false)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, service.geometry.safeContentTop)
+            .frame(height: service.geometry.stripBodyHeight)
+            .frame(maxHeight: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(text.dropHint)
         } else if let notice = service.stripNotice {
             if service.noticeExpanded, let content = notice.notification {
                 NotchNotificationPreviewView(notice: notice, content: content, service: service)

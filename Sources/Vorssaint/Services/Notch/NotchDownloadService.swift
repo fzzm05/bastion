@@ -64,8 +64,7 @@ final class NotchDownloadService: ObservableObject {
 
     func syncWithPreferences() {
         guard NotchSupport.isEnabled(), AppFeature.notchDownloads.isAvailable,
-              UserDefaults.standard.bool(forKey: DefaultsKey.notchDownloadsEnabled),
-              NotchSupport.modules().contains(.downloads) else { stop(); return }
+              UserDefaults.standard.bool(forKey: DefaultsKey.notchDownloadsEnabled) else { stop(); return }
         guard folder == nil else { return }
         guard let bookmark = UserDefaults.standard.data(forKey: DefaultsKey.notchDownloadsFolderBookmark) else {
             folderName = nil

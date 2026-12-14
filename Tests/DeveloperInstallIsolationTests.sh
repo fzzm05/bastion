@@ -21,33 +21,32 @@ signed=()
 stop_process() { stopped+=("$1"); }
 sign_installed_bundle() { signed+=("$1"); }
 
+others=(Vorss 'Vorssaint Utils' Vorssaint 'Vorssaint (Developer)')
 for DEV in 1 0; do
     stopped=()
     signed=()
-    for name in Vorss 'Vorssaint Utils' Vorssaint 'Vorssaint (Developer)'; do
+    for name in "${others[@]}" Bastion 'Bastion (Developer)'; do
         mkdir -p "$install_test_dir/Applications/$name.app"
         print original > "$install_test_dir/Applications/$name.app/content"
     done
     if (( DEV )); then
-        APP_NAME='Vorssaint (Developer)'
-        EXECUTABLE=VorssaintDeveloper
+        APP_NAME='Bastion (Developer)'
+        EXECUTABLE=BastionDeveloper
+        other_variant=Bastion
     else
-        APP_NAME=Vorssaint
-        EXECUTABLE=Vorssaint
+        APP_NAME=Bastion
+        EXECUTABLE=Bastion
+        other_variant='Bastion (Developer)'
     fi
     source "$install_test_dir/install.zsh"
     [[ "$(cat "$install_test_dir/Applications/$APP_NAME.app/content")" == new ]]
     [[ "${signed[*]}" == "$install_test_dir/Applications/$APP_NAME.app" ]]
-    if (( DEV )); then
-        [[ "${stopped[*]}" == VorssaintDeveloper ]]
-        for name in Vorss 'Vorssaint Utils' Vorssaint; do
-            [[ "$(cat "$install_test_dir/Applications/$name.app/content")" == original ]]
-        done
-    else
-        [[ "${stopped[*]}" == 'Vorssaint Vorss VorssaintUtils' ]]
-        [[ ! -e "$install_test_dir/Applications/Vorss.app" ]]
-        [[ ! -e "$install_test_dir/Applications/Vorssaint Utils.app" ]]
-        [[ "$(cat "$install_test_dir/Applications/Vorssaint (Developer).app/content")" == original ]]
-    fi
+    # Only this build's own process is stopped.
+    [[ "${stopped[*]}" == "$EXECUTABLE" ]]
+    # Hardened fork: installing never removes or changes any other app,
+    # including the official Vorssaint builds and the other Bastion variant.
+    for name in "${others[@]}" "$other_variant"; do
+        [[ "$(cat "$install_test_dir/Applications/$name.app/content")" == original ]]
+    done
 done
 print 'DEVELOPER INSTALL ISOLATION TESTS OK'

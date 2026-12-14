@@ -18,6 +18,10 @@ enum NotchMusicVisibilityTests {
         func stop() { running = false }
     }
     enum PowerSampler { static var hasInternalBattery = true }
+    /// Video detection has its own contract; these readings are all music.
+    enum NotchVideoPlayback {
+        static func hides(_ playback: NotchMusicService.Playback?) -> Bool { false }
+    }
     struct MonitorNeeds {
         var disk = false
         var fanSpeed = false

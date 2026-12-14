@@ -81,16 +81,18 @@ enum ScreenshotSharingSupport {
         return true
     }
 
-    static let productionEndpoint = URL(string: "https://screenshots.vorssaint.com")!
-    static let developerBundleIdentifier = "com.vorssaint.utils.dev"
     static let maximumUploadBytes = 25 * 1_024 * 1_024
 
-    static func endpoint(bundleIdentifier: String?, developerOverride: String?) -> URL {
-        guard bundleIdentifier == developerBundleIdentifier,
-              let developerOverride,
-              let candidate = sanitizedEndpoint(developerOverride)
-        else { return productionEndpoint }
-        return candidate
+    /// Hardened fork: there is no built-in server. Links, recordings and
+    /// feedback go only to the HTTPS backend you set yourself; with none set,
+    /// nothing is ever uploaded.
+    static func endpoint(privateBackend: String?) -> URL? {
+        guard let privateBackend else { return nil }
+        return sanitizedEndpoint(privateBackend)
+    }
+
+    static func configuredEndpoint(in defaults: UserDefaults = .standard) -> URL? {
+        endpoint(privateBackend: defaults.string(forKey: DefaultsKey.privateBackendEndpoint))
     }
 
     static func sanitizedEndpoint(_ value: String) -> URL? {

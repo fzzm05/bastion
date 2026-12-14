@@ -9,6 +9,8 @@ struct NotchCalendarMonthView: View {
     let month: Date
     let selectedDay: Date?
     let now: Date
+    /// The island's page height, which the six rows share.
+    let height: CGFloat
     let events: [NotchCalendarEvent]
     let text: NotchCalendarStrings
     let select: (Date) -> Void
@@ -16,21 +18,24 @@ struct NotchCalendarMonthView: View {
     @AppStorage(DefaultsKey.notchCalendarWeekNumbers) private var weekNumbers = false
     private let accent = Color(red: 1, green: 0.36, blue: 0.39)
     private var columns: [GridItem] { NotchCalendarWeekNumber.columns(numbered: weekNumbers) }
+    private var rowHeight: CGFloat { NotchLayout.calendarSideMonthRowHeight(height: height) }
 
     var body: some View {
-        LazyVGrid(columns: columns, spacing: 4) {
-            if weekNumbers { Color.clear.frame(height: 18).accessibilityHidden(true) }
+        LazyVGrid(columns: columns, spacing: NotchLayout.calendarSideMonthSpacing) {
+            if weekNumbers {
+                Color.clear.frame(height: NotchLayout.calendarSideMonthWeekdayHeight).accessibilityHidden(true)
+            }
             ForEach(0..<7, id: \.self) { column in
                 let index = (Calendar.current.firstWeekday - 1 + column) % 7
                 Text(weekdaySymbols[index])
                     .font(.system(size: 9, weight: .medium))
                     .foregroundStyle(.white.opacity(0.45))
-                    .frame(maxWidth: .infinity).frame(height: 18)
+                    .frame(maxWidth: .infinity).frame(height: NotchLayout.calendarSideMonthWeekdayHeight)
                     .accessibilityHidden(true)
             }
             ForEach(NotchCalendarSupport.monthDays(containing: month), id: \.self) { date in
                 if weekNumbers, NotchCalendarSupport.startsWeek(date) {
-                    NotchCalendarWeekNumber(date: date, text: text, digit: 24, spacing: 2, height: 30)
+                    NotchCalendarWeekNumber(date: date, text: text, digit: 24, spacing: 2, height: rowHeight)
                 }
                 dayButton(date)
             }
@@ -72,7 +77,7 @@ struct NotchCalendarMonthView: View {
                 }
                 .frame(height: 3)
             }
-            .frame(maxWidth: .infinity).frame(height: 30)
+            .frame(maxWidth: .infinity).frame(height: rowHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(NotchButtonStyle(cornerRadius: 8, lifts: false))

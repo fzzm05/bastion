@@ -1207,6 +1207,9 @@ struct QuickControlsSection: View {
     @AppStorage(DefaultsKey.textSnippetsEnabled) private var textSnippetsEnabled = false
     @AppStorage(DefaultsKey.notchEnabled) private var notchEnabled = false
     @AppStorage(DefaultsKey.panelControlNotch) private var showNotch = true
+    /// Read from the island's own flag alone, so the panel does not redraw
+    /// with everything else the island publishes.
+    @State private var notchPaused = NotchService.shared.isPaused
     @AppStorage(DefaultsKey.radialMenuEnabled) private var radialMenuEnabled = false
     @AppStorage(DefaultsKey.mouseButtonShortcutsEnabled) private var mouseButtonShortcutsEnabled = false
     @AppStorage(DefaultsKey.mouseSpacesGestureEnabled) private var spacesEnabled = false
@@ -1754,14 +1757,17 @@ struct QuickControlsSection: View {
                            isEditing: editing,
                            showsDragHandle: true,
                            visibility: $showNotch,
-                           accessoryTitle: l10n.s.menuSettings,
+                           // Paused from its own menu, the island comes back from here.
+                           accessoryTitle: notchPaused ? FeatureStrings.notchPause(l10n.language).resume : l10n.s.menuSettings,
                            accessoryAction: {
+                               if NotchService.shared.isPaused { NotchService.shared.resume(); return }
                                SettingsRouter.shared.page = .notch
                                appDelegate()?.openSettingsWindow()
                            })
                 .onChange(of: notchEnabled) { _, _ in
                     NotchService.shared.syncWithPreferences()
                 }
+                .onReceive(NotchService.shared.$isPaused.removeDuplicates()) { notchPaused = $0 }
         case .radialMenu:
             let radialStrings = FeatureStrings.radialMenu(l10n.language)
             // Only wheels that press keys for the user (shortcut or media

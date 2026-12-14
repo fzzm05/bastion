@@ -316,8 +316,8 @@ enum SettingsDirectory {
             .init([notchEditor.behavior, notchEditor.opening, s.quickToolShortcutToggle,
                    FeatureStrings.notchGestures(language).title, notch.hapticFeedback, notchEditor.reopening,
                    notchEditor.openActivity, notch.display, notch.hideInFullscreen, notchEditor.destinations,
-                   notch.panel, notch.tools, notch.files, notch.captures, notchEditor.privacy, notch.showInCaptures,
-                   notchEditor.hideMenuBarIcon], notch: .behavior),
+                   notch.panel, notch.tools, notch.files, notch.captures, notchEditor.privacy, notch.showInCaptures],
+                  notch: .behavior),
             .init([notchEditor.hiddenShowsActivity], notch: .behavior, when: hover && state.on(DefaultsKey.notchHideUntilHover)),
             .init([notchEditor.activationTime], notch: .behavior, when: hoverDelay),
             .init([notchEditor.closeOnPointerExit], notch: .behavior, when: !hover),
@@ -338,6 +338,7 @@ enum SettingsDirectory {
                                        // The first title of each feature places its sidebar row,
                                        // so these follow the sidebar's order.
                                        featureKeywords: [
+                                        (.notch, [notchEditor.hideMenuBarIcon]),
                                         (.musicBlock, [s.musicBlockTitle, s.musicBlockSection]),
                                         (.mixer, [s.mixerSection]),
                                         (.soundOutputSwitcher, [s.soundOutputSwitcherTitle]),

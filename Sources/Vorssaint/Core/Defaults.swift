@@ -779,6 +779,7 @@ enum DefaultsKey {
     static let screenshotCopyToClipboard = "screenshotCopyToClipboard"
     static let screenshotCopyImageOnly = "screenshotCopyImageOnly"
     static let screenshotAddToShelf = "screenshotAddToShelf"
+    static let screenshotHideSystemThumbnail = "screenshotHideSystemThumbnail"
     static let screenshotPreviewPosition = "screenshotPreviewPosition"
     static let screenshotPreviewTakesFocus = "screenshotPreviewTakesFocus"
     static let screenshotUploadShortcutEnabled = "screenshotUploadShortcutEnabled"
@@ -787,9 +788,9 @@ enum DefaultsKey {
     static let screenshotPreviewEnabled = "screenshotPreviewEnabled"
     static let screenshotPreviewDuration = "screenshotPreviewDuration"
     static let screenshotSharingEnabled = "screenshotSharingEnabled"
-    // Developer-only endpoint for an isolated test tunnel. The official app
-    // ignores it, and settings backups must never carry it to another Mac.
-    static let screenshotSharingDeveloperEndpoint = "screenshotSharingDeveloperEndpoint"
+    // Hardened fork: your own HTTPS backend for share links and feedback.
+    // Empty means nothing is ever uploaded. Settings backups never carry it.
+    static let privateBackendEndpoint = "privateBackendEndpoint"
     static let panelUtilityScreenshot = "panelUtilityScreenshot"
 
     // Screen recorder - records the picked area, keeps the untouched master
@@ -933,6 +934,7 @@ enum DefaultsKey {
     static let notchLyricsEnabled = "notchLyricsEnabled"
     static let notchLyricsOnline = "notchLyricsOnline"
     static let notchBrowserCovers = "notchBrowserCovers"
+    static let notchHideVideoPlayback = "notchHideVideoPlayback"
     static let notchLiveEqualizer = "notchLiveEqualizer"
     static let notchQueueEnabled = "notchQueueEnabled"
     static let notchDownloadsEnabled = "notchDownloadsEnabled"
@@ -943,6 +945,8 @@ enum DefaultsKey {
     static let notchWatchCondition = "notchWatchCondition"
     static let notchCalendarEnabled = "notchCalendarEnabled"
     static let notchCalendarCountdown = "notchCalendarCountdown"
+    /// Bastion: the calendar page's view (automatic, day, week or month).
+    static let notchCalendarLayout = "notchCalendarLayout"
     static let notchCalendarCountdownLead = "notchCalendarCountdownLead" // minutes before a start, chosen events included
     static let notchCalendarTimeLeft = "notchCalendarTimeLeft" // the event under way counts down to its end
     static let notchCalendarJoinButton = "notchCalendarJoinButton" // Join on the closed island for a meeting link
@@ -1567,6 +1571,7 @@ enum Defaults {
         DefaultsKey.notchAccessoriesEnabled: true,
         DefaultsKey.notchCalendarEnabled: true,
         DefaultsKey.notchCalendarCountdown: false,
+        DefaultsKey.notchCalendarLayout: "automatic",
         DefaultsKey.notchCalendarCountdownLead: NotchCalendarSupport.defaultCountdownLeadMinutes,
         DefaultsKey.notchCalendarTimeLeft: false,
         DefaultsKey.notchCalendarJoinButton: false,
@@ -1596,6 +1601,7 @@ enum Defaults {
         DefaultsKey.notchLyricsEnabled: true,
         DefaultsKey.notchLyricsOnline: false,
         DefaultsKey.notchBrowserCovers: false,
+        DefaultsKey.notchHideVideoPlayback: true,
         DefaultsKey.notchLiveEqualizer: false,
         DefaultsKey.notchQueueEnabled: true,
         DefaultsKey.notchDownloadsEnabled: true,
@@ -2050,6 +2056,7 @@ enum Defaults {
         DefaultsKey.screenshotCopyToClipboard: false,
         DefaultsKey.screenshotCopyImageOnly: false,
         DefaultsKey.screenshotAddToShelf: false,
+        DefaultsKey.screenshotHideSystemThumbnail: false,
         DefaultsKey.screenshotPreviewPosition: ScreenshotSupport.QuickPreviewPosition.automatic.rawValue,
         DefaultsKey.screenshotPreviewTakesFocus: true,
         DefaultsKey.screenshotUploadShortcutEnabled: false,
@@ -2114,6 +2121,17 @@ enum Defaults {
         DefaultsKey.windowLayoutShortcutFullScreen: WindowLayoutAction.clearedShortcutStorageValue,
     ]
 
+    /// Bastion's house defaults, shipped as Resources/BastionDefaults.plist.
+    /// Registered last, so they win over `registeredDefaults` but never over
+    /// anything the person has saved.
+    static let bundledDefaults: [String: Any] = {
+        guard let url = Bundle.main.url(forResource: "BastionDefaults", withExtension: "plist"),
+              let data = try? Data(contentsOf: url),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
+              let values = plist as? [String: Any] else { return [:] }
+        return values
+    }()
+
     static func register() {
         let defaults = UserDefaults.standard
         migrateClipboardSensitiveTextOptIn(in: defaults)
@@ -2131,6 +2149,8 @@ enum Defaults {
         migrateNotchWatchAvailability(in: defaults)
         defaults.register(defaults: registeredDefaults)
         defaults.register(defaults: AppFeature.availabilityDefaults)
+        // Bastion's own house defaults ride on top of the upstream ones.
+        defaults.register(defaults: bundledDefaults)
         activateBetaChannelIfRunningBeta(in: defaults)
         installCompanionForBetaCommandBar(in: defaults)
         migrateLegacyMenuBarTemperatureMetric(in: defaults)
@@ -2237,7 +2257,8 @@ enum Defaults {
         if !wasConfigured {
             // Pin the new choice so subsequent launches cannot mistake this
             // setup for an older profile with an implicit Compact size.
-            defaults.set(NotchSize.spacious.rawValue, forKey: DefaultsKey.notchSize)
+            let size = bundledDefaults[DefaultsKey.notchSize] as? String ?? NotchSize.spacious.rawValue
+            defaults.set(size, forKey: DefaultsKey.notchSize)
         }
         defaults.set(true, forKey: DefaultsKey.notchDefaultProfileInitialized)
     }

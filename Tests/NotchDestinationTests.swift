@@ -92,6 +92,8 @@ enum NotchDestinationContract {
 
     class State {
         var acceptsUserInteraction = true
+        var isPaused = false
+        func resume() { isPaused = false }
         func collapse() { expanded = false }
         var hiddenInFullscreen = false
         var running = true
@@ -478,7 +480,7 @@ enum NotchDestinationContract {
             return named.flatMap { name, window in Array(repeating: name, count: window.keyRequests) }
         }
         suite.expect(handoff(frontmost: vorssaint) == ["settings"],
-                     "closing the island hands the keyboard back to Settings while Vorssaint stays active")
+                     "closing the island hands the keyboard back to Settings while Bastion stays active")
         suite.expect(handoff(frontmost: vorssaint, otherSpaceInFront: true, regularBehind: true) == ["settings"],
                      "closing the island hands the keyboard to the frontmost regular window on this Space")
         suite.expect(handoff(frontmost: RunningApplication(processIdentifier: 1)).isEmpty,
@@ -710,7 +712,8 @@ enum NotchDestinationContract {
         for returnHome in [false, true] {
             defaults.set(returnHome, forKey: DefaultsKey.notchReturnHome)
             defaults.set(NotchModule.controls.rawValue, forKey: DefaultsKey.notchHomeModule)
-            for activity in [NotchCompactActivity.timer, .downloads, .calendar, .music, .keepAwake] {
+            // Bastion: downloads have no page, so they are covered on their own below.
+            for activity in [NotchCompactActivity.timer, .calendar, .music, .keepAwake] {
                 let service = Service()
                 service.open(.files)
                 service.expanded = false
@@ -743,6 +746,16 @@ enum NotchDestinationContract {
                        "with activities turned off, the page of \(activity) still opens when named")
                 defaults.set(true, forKey: DefaultsKey.notchOpensActivity)
             }
+            let downloading = Service()
+            downloading.syncWithPreferences()
+            downloading.open(.files)
+            downloading.expanded = false
+            downloading.compactActivity = .downloads
+            downloading.open()
+            expect(!downloading.modules.contains(.downloads)
+                   && downloading.selected == (returnHome ? .controls : .files),
+                   "an island showing download progress has no Downloads page and follows the reopening rule")
+
             let hidden = Service()
             defaults.set("timer", forKey: DefaultsKey.notchHiddenModules)
             hidden.syncWithPreferences()

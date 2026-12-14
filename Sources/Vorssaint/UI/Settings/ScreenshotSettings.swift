@@ -41,6 +41,7 @@ struct ScreenshotCaptureSettings: View {
     @AppStorage(DefaultsKey.screenshotCopyToClipboard) private var copyToClipboard = false
     @AppStorage(DefaultsKey.screenshotCopyImageOnly) private var copyImageOnly = false
     @AppStorage(DefaultsKey.screenshotAddToShelf) private var addToShelf = false
+    @AppStorage(DefaultsKey.screenshotHideSystemThumbnail) private var hideSystemThumbnail = false
     @AppStorage(DefaultsKey.shelfEnabled) private var shelfEnabled = false
     @AppStorage(AppFeature.shelf.availabilityKey) private var shelfAvailable = false
     @AppStorage(DefaultsKey.screenshotPreviewPosition) private var previewPositionRaw = ""
@@ -197,6 +198,11 @@ struct ScreenshotCaptureSettings: View {
                 Toggle(strings.addToShelfToggle, isOn: addToShelfBinding)
                     .disabled(!shelfIsOn)
                 Text(strings.addToShelfCaption)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Toggle(SystemScreenshotThumbnail.toggleTitle, isOn: $hideSystemThumbnail)
+                    .onChange(of: hideSystemThumbnail) { _, _ in SystemScreenshotThumbnail.sync() }
+                Text(SystemScreenshotThumbnail.caption)
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 folderRow

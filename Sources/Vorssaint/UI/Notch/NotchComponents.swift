@@ -212,6 +212,13 @@ struct NotchIslandContextMenu: View {
                 Label(l10n.s.updateBannerAction, systemImage: "arrow.down.circle")
             }
         }
+        let pause = FeatureStrings.notchPause(l10n.language)
+        Menu {
+            Button(pause.pauseForHour) { service.pause(for: 60 * 60) }
+            Button(pause.pauseUntilResumed) { service.pause(for: nil) }
+        } label: {
+            Label(pause.pause, systemImage: "pause.circle")
+        }
         Divider()
         Button(action: service.collapse) {
             Label(text.collapse, systemImage: "chevron.up")
